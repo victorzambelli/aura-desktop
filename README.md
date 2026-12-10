@@ -27,16 +27,15 @@ A minimalist Windows desktop organizer with floating, translucent panels.
 4. Drag a file, folder or shortcut from File Explorer into the empty Workspace panel.
 5. Use the three-dot menu to create or rename categories. Double-click items to open them.
 
-The current interface is in Brazilian Portuguese. Key menu labels:
+## Languages
 
-| Label | Meaning |
-| --- | --- |
-| Nova categoria | New category |
-| Renomear categoria | Rename category |
-| Remover categoria | Remove empty category |
-| Alternar ícones originais | Toggle native desktop icons |
-| Iniciar com o Windows | Start with Windows |
-| Encerrar Aura e restaurar ícones | Exit and restore native icons |
+Aura includes English and Brazilian Portuguese in a single download.
+
+- On first launch, Windows Portuguese language settings select Brazilian Portuguese; other languages default to English.
+- Right-click the Aura tray icon and choose **Language: English** or **Idioma: Português (Brasil)**. Menus and new dialogs update without restarting.
+- Existing category names and file names remain unchanged. The language preference is stored locally and restored on the next launch.
+
+To propose another language, open an issue with suggested translations. The UI strings are centralized in [Localization.cs](Localization.cs).
 
 ## Privacy and data
 
@@ -53,7 +52,7 @@ dotnet build AuraDesktop.csproj -c Release
 Start-Process .\bin\Release\net10.0-windows\AuraDesktop.exe -ArgumentList '--self-test' -Wait -PassThru
 ```
 
-The built-in tests exercise ordering, category placement, menu/dialog templates and embedded icon resources.
+The built-in tests exercise ordering, category placement, menu/dialog templates, embedded icon resources, language switching and language preference persistence.
 
 ## Notes
 

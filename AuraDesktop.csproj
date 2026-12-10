@@ -9,8 +9,8 @@
       <ApplicationIcon>Assets\Aura.ico</ApplicationIcon>
     <Product>Aura Desktop</Product>
     <Title>Aura Desktop</Title>
-    <Description>Organizador de desktop para Windows</Description>
-    <Version>1.0.0</Version>
+    <Description>Desktop organizer for Windows</Description>
+    <Version>1.1.0</Version>
   </PropertyGroup>
   <ItemGroup><EmbeddedResource Include="Assets\Aura.ico" LogicalName="AuraDesktop.Brand.ico" /></ItemGroup>
 </Project>

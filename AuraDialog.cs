@@ -1,4 +1,5 @@
 using System;
+using static AuraDesktop.Localization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -52,23 +53,23 @@ public static class AuraDialog {
     }
     public static bool Confirm(Window? owner,string title,string message,string confirm="Remover"){
         var (win,_,actions)=Frame(owner,title,message);
-        var cancel=Button("Cancelar");cancel.IsCancel=true;cancel.IsDefault=true;cancel.Click+=(_,__)=>win.DialogResult=false;
-        var yes=Button(confirm,true,true);yes.Click+=(_,__)=>win.DialogResult=true;
+        var cancel=Button(T("Cancelar"));cancel.IsCancel=true;cancel.IsDefault=true;cancel.Click+=(_,__)=>win.DialogResult=false;
+        var yes=Button(T(confirm),true,true);yes.Click+=(_,__)=>win.DialogResult=true;
         actions.Children.Add(cancel);actions.Children.Add(yes);
         win.Loaded+=(_,__)=>cancel.Focus();
         return win.ShowDialog()==true;
     }
     public static void Notice(Window? owner,string message,string title="Aura Desktop"){
         var (win,_,actions)=Frame(owner,title,message);
-        var ok=Button("Entendi",true);ok.IsDefault=true;ok.Click+=(_,__)=>win.DialogResult=true;actions.Children.Add(ok);
+        var ok=Button(T("Entendi"),true);ok.IsDefault=true;ok.Click+=(_,__)=>win.DialogResult=true;actions.Children.Add(ok);
         win.Loaded+=(_,__)=>ok.Focus();win.ShowDialog();
     }
     public static string? Rename(Window owner,string value){
-        var (win,body,actions)=Frame(owner,"Renomear categoria","Escolha um nome para o painel.");
+        var (win,body,actions)=Frame(owner,T("Renomear categoria"),T("Escolha um nome para o painel."));
         var field=new TextBox{Text=value,MaxLength=80,FontSize=14,Foreground=Text,Background=B("#302D39"),BorderBrush=Line,BorderThickness=new Thickness(1),CaretBrush=Text,Padding=new Thickness(9),Margin=new Thickness(0,12,0,0)};
         body.Children.Add(field);
-        var cancel=Button("Cancelar");cancel.IsCancel=true;cancel.Click+=(_,__)=>win.DialogResult=false;
-        var save=Button("Salvar",true);save.IsDefault=true;save.IsEnabled=!string.IsNullOrWhiteSpace(field.Text);
+        var cancel=Button(T("Cancelar"));cancel.IsCancel=true;cancel.Click+=(_,__)=>win.DialogResult=false;
+        var save=Button(T("Salvar"),true);save.IsDefault=true;save.IsEnabled=!string.IsNullOrWhiteSpace(field.Text);
         field.TextChanged+=(_,__)=>save.IsEnabled=!string.IsNullOrWhiteSpace(field.Text);
         save.Click+=(_,__)=>{if(!string.IsNullOrWhiteSpace(field.Text))win.DialogResult=true;};
         actions.Children.Add(cancel);actions.Children.Add(save);
@@ -77,7 +78,7 @@ public static class AuraDialog {
     }
     public static bool Test(){
         var (win,body,actions)=Frame(null,"Teste","Mensagem");
-        var b=Button("Cancelar");actions.Children.Add(b);
+        var b=Button(T("Cancelar"));actions.Children.Add(b);
         b.ApplyTemplate();
         bool result=win.WindowStyle==WindowStyle.None&&win.AllowsTransparency&&win.Content is Border frame&&frame.CornerRadius.TopLeft==13&&b.Template.FindName("Fill",b) is Border fill&&fill.CornerRadius.TopLeft==7&&body.Children.Count==1;
         win.Close();return result;

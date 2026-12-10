@@ -17,3 +17,5 @@ Library/
 releases/
 artifacts/
 *.zip
+language.txt
+localization-patch.json

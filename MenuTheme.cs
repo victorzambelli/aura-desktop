@@ -1,4 +1,5 @@
 using System;
+using static AuraDesktop.Localization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
@@ -63,9 +64,17 @@ public static class MenuTheme {
  </Style.Resources>
 </Style>
 """);
-    public static ContextMenu Create(){return new ContextMenu{Style=ContextStyle};}
+    public static void RefreshLabels(ContextMenu menu){
+        foreach(var element in menu.Items)
+            if(element is MenuItem item&&item.Tag is string label)item.Header=T(label);
+    }
+    public static ContextMenu Create(){
+        var menu=new ContextMenu{Style=ContextStyle};
+        menu.Opened+=(_,__)=>RefreshLabels(menu);
+        return menu;
+    }
     public static MenuItem Item(string label,string glyph,Action action,bool danger=false){
-        var m=new MenuItem{Style=(Style)ContextStyle.Resources[typeof(MenuItem)],Header=label,Foreground=danger?DangerBrush:TextBrush,Icon=new TextBlock{Text=glyph,FontFamily=new FontFamily("Segoe MDL2 Assets"),FontSize=14,Foreground=danger?DangerBrush:IconBrush,VerticalAlignment=VerticalAlignment.Center}};
+        var m=new MenuItem{Style=(Style)ContextStyle.Resources[typeof(MenuItem)],Header=T(label),Tag=label,Foreground=danger?DangerBrush:TextBrush,Icon=new TextBlock{Text=glyph,FontFamily=new FontFamily("Segoe MDL2 Assets"),FontSize=14,Foreground=danger?DangerBrush:IconBrush,VerticalAlignment=VerticalAlignment.Center}};
         m.Click+=(_,__)=>action();
         return m;
     }
@@ -78,7 +87,7 @@ public static class MenuTheme {
             foreach(Forms.ToolStripItem item in m.Items){
                 item.ForeColor=Drawing.Color.FromArgb(235,232,241);
                 if(item is Forms.ToolStripMenuItem){item.Padding=new Forms.Padding(8,5,12,5);}
-                if(item.Text?.StartsWith("Encerrar",StringComparison.Ordinal)==true)item.ForeColor=Drawing.Color.FromArgb(242,161,163);
+                if((item.Tag as string)?.StartsWith("Encerrar",StringComparison.Ordinal)==true)item.ForeColor=Drawing.Color.FromArgb(242,161,163);
             }
         }
         m.Opening+=(_,__)=>Apply();

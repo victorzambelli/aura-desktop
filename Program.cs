@@ -1,4 +1,5 @@
 using System;
+using static AuraDesktop.Localization;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -103,7 +104,7 @@ public static class StartupRegistration {
     public static void SetEnabled(bool enabled){
         using var key=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey);
         if(enabled){
-            var exe=Environment.ProcessPath??throw new InvalidOperationException("Executável não localizado.");
+            var exe=Environment.ProcessPath??throw new InvalidOperationException(T("Executável não localizado."));
             key.SetValue(ValueName,"\""+exe+"\" --startup",Microsoft.Win32.RegistryValueKind.String);
         }else key.DeleteValue(ValueName,false);
     }
@@ -120,7 +121,7 @@ public sealed class Aura : Application {
     bool CleanMode()=>File.Exists(cleanSetting)&&File.ReadAllText(cleanSetting).Trim()=="on";
     void SaveCleanMode(bool value){try{File.WriteAllText(cleanSetting,value?"on":"off");}catch{}}
     [STAThread] public static void Main(string[] args) {
-        if(args.Contains("--self-test")){Environment.ExitCode=ItemOrdering.Test()&&MenuTheme.Test()&&CategoryPlacement.Test()&&AuraDialog.Test()&&Brand.Test()?0:1;return;}
+        if(args.Contains("--self-test")){Environment.ExitCode=ItemOrdering.Test()&&MenuTheme.Test()&&CategoryPlacement.Test()&&AuraDialog.Test()&&Brand.Test()&&Localization.Test()?0:1;return;}
         using var mutex=new System.Threading.Mutex(true,"AuraDesktopPrototypeSingleInstance",out bool first);
         if(!first)return;
         if(args.Contains("--startup")){
@@ -134,6 +135,7 @@ public sealed class Aura : Application {
     }
     void Start(bool adoptHidden) {
         Directory.CreateDirectory(Path.GetDirectoryName(state)!);
+        Localization.Load();
         if(adoptHidden){var h=Native.IconView();if(h!=IntPtr.Zero&&!Native.IsWindowVisible(h))hiddenView=h;}
         try { groups=File.Exists(state)?JsonSerializer.Deserialize<List<Group>>(File.ReadAllText(state))??Defaults():Defaults(); }catch{groups=Defaults();}
         foreach(var g in groups)for(int i=0;i<g.Items.Count;i++){
@@ -150,7 +152,7 @@ public sealed class Aura : Application {
         var autoStart=new Forms.ToolStripMenuItem("Iniciar com o Windows");
         autoStart.Click+=(_,__)=>Dispatcher.Invoke(()=>{
             try{StartupRegistration.SetEnabled(!StartupRegistration.Enabled());autoStart.Checked=StartupRegistration.Enabled();}
-            catch(Exception e){AuraDialog.Notice(null,"Não foi possível alterar a inicialização: "+e.Message);}
+            catch(Exception e){AuraDialog.Notice(null,T("Não foi possível alterar a inicialização: ")+e.Message);}
         });
         menu.Opening+=(_,__)=>{try{autoStart.Checked=StartupRegistration.Enabled();}catch{autoStart.Checked=false;}};
         menu.Items.Add(autoStart);
@@ -158,6 +160,27 @@ public sealed class Aura : Application {
         menu.Items.Add("Repor posições padrão",null,(_,__)=>Dispatcher.Invoke(ResetPositions));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Encerrar Aura e restaurar ícones",null,(_,__)=>Dispatcher.Invoke(()=>Shutdown()));
+        // Keep the language names recognizable in either language.
+        foreach(Forms.ToolStripItem item in menu.Items)
+            if(item is Forms.ToolStripMenuItem) item.Tag=item.Text;
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        var english=new Forms.ToolStripMenuItem("Language: English");
+        var portuguese=new Forms.ToolStripMenuItem("Idioma: Português (Brasil)");
+        void RefreshLanguage(){
+            foreach(Forms.ToolStripItem item in menu.Items)
+                if(item.Tag is string label) item.Text=T(label);
+            english.Checked=Localization.Language=="en";
+            portuguese.Checked=Localization.Language=="pt-BR";
+        }
+        void ChooseLanguage(string language){
+            try{Localization.Select(language);RefreshLanguage();}
+            catch(Exception e){AuraDialog.Notice(null,T("Não foi possível salvar o idioma: ")+e.Message);}
+        }
+        english.Click+=(_,__)=>Dispatcher.Invoke(()=>ChooseLanguage("en"));
+        portuguese.Click+=(_,__)=>Dispatcher.Invoke(()=>ChooseLanguage("pt-BR"));
+        menu.Items.Add(english);menu.Items.Add(portuguese);
+        menu.Opening+=(_,__)=>RefreshLanguage();
+        RefreshLanguage();
         tray.ContextMenuStrip=menu;
         tray.DoubleClick+=(_,__)=>Dispatcher.Invoke(ShowPanels);
         if(CleanMode()&&hiddenView==IntPtr.Zero){
@@ -166,7 +189,7 @@ public sealed class Aura : Application {
     }
     List<Group> Defaults(){
         var area=SystemParameters.WorkArea;
-        return new(){new Group{Title="Workspace",X=area.Left+24,Y=area.Top+24,Width=330,Height=225}};
+        return new(){new Group{Title=T("Área de trabalho"),X=area.Left+24,Y=area.Top+24,Width=330,Height=225}};
     }
     public void Save(){
         if(initializing)return;
@@ -178,12 +201,12 @@ public sealed class Aura : Application {
         File.Move(temp,state,true);
     }
     public void RemoveCategory(PanelWindow w){
-        if(w.Data.Items.Count!=0){AuraDialog.Notice(w,"Mova os atalhos para outra categoria antes de remover este painel. Nenhum arquivo será apagado.","Categoria não vazia");return;}
-        if(!AuraDialog.Confirm(w,"Remover categoria","Remover a categoria vazia '"+w.Data.Title+"'? Nenhum arquivo será apagado."))return;
+        if(w.Data.Items.Count!=0){AuraDialog.Notice(w,T("Mova os atalhos para outra categoria antes de remover este painel. Nenhum arquivo será apagado."),T("Categoria não vazia"));return;}
+        if(!AuraDialog.Confirm(w,T("Remover categoria"),string.Format(T("Remover a categoria vazia '{0}'? Nenhum arquivo será apagado."),w.Data.Title)))return;
         if(w.Data.Items.Count!=0)return;
         int index=groups.IndexOf(w.Data);if(index<0)return;
         groups.RemoveAt(index);
-        try{Persist();}catch(Exception e){groups.Insert(index,w.Data);AuraDialog.Notice(w,"Não foi possível salvar: "+e.Message);return;}
+        try{Persist();}catch(Exception e){groups.Insert(index,w.Data);AuraDialog.Notice(w,T("Não foi possível salvar: ")+e.Message);return;}
         windows.Remove(w);w.Close();
     }
     public void CreateCategory(PanelWindow? origin=null){
@@ -203,11 +226,11 @@ public sealed class Aura : Application {
         var occupied=windows.Where(w=>Forms.Screen.FromHandle(new WindowInteropHelper(w).Handle).DeviceName==screen.DeviceName).Select(w=>new Rect(w.Left,w.Top,w.Width,w.Height)).ToList();
         Rect? anchor=origin!=null?new Rect(origin.Left,origin.Top,origin.Width,origin.Height):null;
         var position=CategoryPlacement.Find(area,anchor,occupied);
-        string title="Nova categoria";int n=2;
-        while(groups.Any(g=>g.Title.Equals(title,StringComparison.OrdinalIgnoreCase)))title="Nova categoria "+n++;
+        string title=T("Nova categoria");int n=2;
+        while(groups.Any(g=>g.Title.Equals(title,StringComparison.OrdinalIgnoreCase)))title=T("Nova categoria")+" "+n++;
         var g=new Group{Title=title,X=position.X,Y=position.Y,Width=330,Height=225};
         groups.Add(g);
-        try{Persist();}catch(Exception e){groups.Remove(g);AuraDialog.Notice(origin,"Não foi possível salvar: "+e.Message);return;}
+        try{Persist();}catch(Exception e){groups.Remove(g);AuraDialog.Notice(origin,T("Não foi possível salvar: ")+e.Message);return;}
         var w=new PanelWindow(this,g);windows.Add(w);w.Show();Native.Lower(w);
     }
     public void ShowPanels(){foreach(var w in windows){if(!w.IsVisible)w.Show();w.Topmost=true;w.Topmost=false;}}
@@ -226,14 +249,14 @@ public sealed class Aura : Application {
         if(hiddenView!=IntPtr.Zero){RestoreIcons();SaveCleanMode(false);return;}
         var h=Native.IconView();
         if(h!=IntPtr.Zero&&Native.IsWindowVisible(h)){hiddenView=h;Native.ShowWindow(h,0);SaveCleanMode(true);}
-        else AuraDialog.Notice(null,"Os ícones já estão ocultos ou o Explorer não foi localizado. Nenhum ajuste permanente foi feito.");
+        else AuraDialog.Notice(null,T("Os ícones já estão ocultos ou o Explorer não foi localizado. Nenhum ajuste permanente foi feito."));
     }
     void RestoreIcons(){if(hiddenView!=IntPtr.Zero&&Native.IsWindow(hiddenView))Native.ShowWindow(hiddenView,5);hiddenView=IntPtr.Zero;}
     void Cleanup(){RestoreIcons();Save();if(tray!=null){tray.Visible=false;tray.Dispose();}}
     public void MoveItems(IEnumerable<string> paths,Group target,string? anchor=null,bool after=false){
         string[] ps;
         try{ps=paths.Where(p=>File.Exists(p)||Directory.Exists(p)).Select(ShortcutLibrary.Import).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();}
-        catch(Exception e){AuraDialog.Notice(windows.FirstOrDefault(w=>w.Data==target),"Não foi possível importar o atalho: "+e.Message);return;}
+        catch(Exception e){AuraDialog.Notice(windows.FirstOrDefault(w=>w.Data==target),T("Não foi possível importar o atalho: ")+e.Message);return;}
         if(ps.Length==0||!ItemOrdering.Move(groups,target,ps,anchor,after))return;
         foreach(var w in windows)w.Refresh();
         Save();
@@ -473,7 +496,7 @@ public sealed class PanelWindow:Window {
         }
     }
     static void Open(string path){
-        if(!File.Exists(path)&&!Directory.Exists(path)){AuraDialog.Notice(null,"O arquivo original não foi encontrado. Se ele foi excluído, restaure-o da lixeira e adicione-o novamente ao Aura.","Arquivo não encontrado");return;}
+        if(!File.Exists(path)&&!Directory.Exists(path)){AuraDialog.Notice(null,T("O arquivo original não foi encontrado. Se ele foi excluído, restaure-o da lixeira e adicione-o novamente ao Aura."),T("Arquivo não encontrado"));return;}
         try{Process.Start(new ProcessStartInfo(path){UseShellExecute=true,WorkingDirectory=Directory.Exists(path)?path:Path.GetDirectoryName(path)!});}catch(Exception e){AuraDialog.Notice(null,e.Message);}
     }
 }

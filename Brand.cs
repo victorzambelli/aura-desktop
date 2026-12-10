@@ -8,7 +8,7 @@ using Drawing=System.Drawing;
 namespace AuraDesktop;
 public static class Brand {
     const string Resource="AuraDesktop.Brand.ico";
-    static Stream Open()=>typeof(Brand).Assembly.GetManifestResourceStream(Resource)??throw new InvalidOperationException("Ícone do Aura indisponível.");
+    static Stream Open()=>typeof(Brand).Assembly.GetManifestResourceStream(Resource)??throw new InvalidOperationException(Localization.T("Ícone do Aura indisponível."));
     static readonly Lazy<Drawing.Icon> Tray=new(()=>{
         using var stream=Open();
         using var icon=new Drawing.Icon(stream,16,16);
